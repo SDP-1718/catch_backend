@@ -39,3 +39,6 @@ out/
 .env
 .env.*
 !.env.example
+
+.secrets/
+application_default_credentials.json
