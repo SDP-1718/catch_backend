@@ -1,0 +1,43 @@
+name: Discord PR Notification
+
+on:
+  pull_request:
+    types: [opened, closed]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - name: Send Discord notification
+        shell: bash
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          PR_ACTION: ${{ github.event.action }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_USER: ${{ github.event.pull_request.user.login }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          if [[ -z "$DISCORD_WEBHOOK_URL" ]]; then
+            echo "::warning::DISCORD_WEBHOOK_URL is not configured. Skipping Discord notification."
+            exit 0
+          fi
+
+          if [[ "$PR_ACTION" == "opened" ]]; then
+            status="🟢 PR Opened"
+          elif [[ "$PR_MERGED" == "true" ]]; then
+            status="🟣 PR Merged"
+          else
+            status="🔴 PR Closed"
+          fi
+
+          message="$status | #$PR_NUMBER $PR_TITLE | 작성자: $PR_USER | $PR_URL"
+          jq -n --arg content "$message" \
+            '{username: "CATch Backend", content: $content, allowed_mentions: {parse: []}}' |
+            curl --silent --show-error --fail --max-time 15 --output /dev/null \
+              -H 'Content-Type: application/json' --data-binary @- "${DISCORD_WEBHOOK_URL}?wait=true"
