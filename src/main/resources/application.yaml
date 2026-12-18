@@ -7,3 +7,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
+
+app:
+  ocr:
+    enabled: ${OCR_ENABLED:false}
+    google-project-id: ${OCR_GOOGLE_PROJECT_ID:}
+    timeout: ${OCR_TIMEOUT:8s}
+    max-image-bytes: ${OCR_MAX_IMAGE_BYTES:10485760}
