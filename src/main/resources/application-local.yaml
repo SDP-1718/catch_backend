@@ -5,3 +5,12 @@ spring:
     url: jdbc:postgresql://localhost:${DB_PORT:15432}/${DB_NAME:catch}
     username: ${DB_USERNAME:catch}
     password: ${DB_PASSWORD}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    disable-swagger-default-url: true
+    tags-sorter: alpha
+    operations-sorter: alpha
