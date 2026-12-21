@@ -3,3 +3,7 @@ spring:
     url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+
+catch:
+  tournament:
+    share-url-prefix: ${TOURNAMENT_SHARE_URL_PREFIX}

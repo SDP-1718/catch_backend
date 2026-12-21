@@ -28,6 +28,10 @@ public record ApiResponse<T>(
 		return new ApiResponse<>(false, errorCode.getCode(), errorCode.getMessage(), null);
 	}
 
+	public static <T> ApiResponse<T> failure(ErrorCode errorCode, T result) {
+		return new ApiResponse<>(false, errorCode.getCode(), errorCode.getMessage(), result);
+	}
+
 	private static <T> ApiResponse<T> success(CommonSuccessCode successCode, T result) {
 		return new ApiResponse<>(true, successCode.getCode(), successCode.getMessage(), result);
 	}
