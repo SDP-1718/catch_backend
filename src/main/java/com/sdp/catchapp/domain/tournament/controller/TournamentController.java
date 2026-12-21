@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -34,5 +36,14 @@ public class TournamentController {
 	) {
 		TournamentResDTO.Create result = tournamentCommandService.create(memberId, idempotencyKey, request);
 		return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.created(result));
+	}
+
+	@DeleteMapping("/{tournamentId}")
+	public ResponseEntity<Void> deleteTournament(
+			@AuthenticationPrincipal Long memberId,
+			@PathVariable Long tournamentId
+	) {
+		tournamentCommandService.delete(memberId, tournamentId);
+		return ResponseEntity.noContent().build();
 	}
 }

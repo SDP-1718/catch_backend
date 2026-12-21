@@ -115,6 +115,10 @@ public class TournamentCandidate {
 		return candidate;
 	}
 
+	public boolean isScreenshot() {
+		return source == TournamentCandidateSource.SCREENSHOT;
+	}
+
 	void attachTo(Tournament tournament, int displayOrder) {
 		this.tournament = tournament;
 		this.displayOrder = displayOrder;

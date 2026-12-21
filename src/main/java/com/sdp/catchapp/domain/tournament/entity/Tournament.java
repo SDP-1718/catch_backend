@@ -115,6 +115,20 @@ public class Tournament {
 		}
 	}
 
+	public boolean isOwnedBy(Long memberId) {
+		return this.memberId.equals(memberId);
+	}
+
+	/**
+	 * 스크린샷 후보의 이미지 키. 위시카드 후보의 이미지는 위시카드 소유라 포함하지 않는다.
+	 */
+	public List<String> getScreenshotImageKeys() {
+		return candidates.stream()
+				.filter(TournamentCandidate::isScreenshot)
+				.map(TournamentCandidate::getImageKey)
+				.toList();
+	}
+
 	public int getCandidateCount() {
 		return candidates.size();
 	}

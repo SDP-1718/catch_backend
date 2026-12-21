@@ -6,6 +6,7 @@ import com.sdp.catchapp.domain.tournament.entity.Tournament;
 import com.sdp.catchapp.domain.tournament.entity.TournamentCandidate;
 import com.sdp.catchapp.domain.tournament.enums.TournamentStatus;
 import com.sdp.catchapp.domain.tournament.exception.TournamentCandidateUnavailableException;
+import com.sdp.catchapp.domain.tournament.exception.TournamentErrorCode;
 import com.sdp.catchapp.domain.tournament.repository.TournamentCandidateRepository;
 import com.sdp.catchapp.domain.tournament.repository.TournamentCreationLock;
 import com.sdp.catchapp.domain.tournament.repository.TournamentRepository;
@@ -24,6 +25,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +39,7 @@ public class TournamentCommandService {
 	private final WishCardReader wishCardReader;
 	private final ShareTokenGenerator shareTokenGenerator;
 	private final TournamentProperties tournamentProperties;
+	private final ApplicationEventPublisher eventPublisher;
 	private final Clock clock;
 
 	@Transactional
@@ -68,6 +71,24 @@ public class TournamentCommandService {
 		Tournament tournament = Tournament.create(memberId, title, request.mode(), idempotencyKey,
 				shareTokenGenerator.generate(), now, candidates);
 		return toResponse(tournamentRepository.save(tournament));
+	}
+
+	/**
+	 * 토너먼트와 그 후보(스크린샷 후보 포함)를 바로 지운다. 원본 위시카드와 위시카드의 결정 기록은 건드리지 않는다.
+	 * 스크린샷 이미지 삭제처럼 DB 밖의 정리는 커밋 뒤 {@link TournamentDeletedEvent} 를 받아 처리한다.
+	 */
+	@Transactional
+	public void delete(Long memberId, Long tournamentId) {
+		Tournament tournament = tournamentRepository.findByIdForUpdate(tournamentId)
+				.orElseThrow(() -> new BusinessException(TournamentErrorCode.TOURNAMENT_NOT_FOUND));
+		if (!tournament.isOwnedBy(memberId)) {
+			throw new BusinessException(TournamentErrorCode.TOURNAMENT_FORBIDDEN);
+		}
+
+		TournamentDeletedEvent event = new TournamentDeletedEvent(
+				tournament.getId(), tournament.getMemberId(), tournament.getScreenshotImageKeys());
+		tournamentRepository.delete(tournament);
+		eventPublisher.publishEvent(event);
 	}
 
 	private List<TournamentCandidate> wishCardCandidates(Long memberId, List<Long> wishCardIds, Instant now) {
