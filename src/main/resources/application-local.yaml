@@ -5,3 +5,7 @@ spring:
     url: jdbc:postgresql://localhost:${DB_PORT:15432}/${DB_NAME:catch}
     username: ${DB_USERNAME:catch}
     password: ${DB_PASSWORD}
+
+catch:
+  tournament:
+    share-url-prefix: ${TOURNAMENT_SHARE_URL_PREFIX:http://localhost:3000/t/}

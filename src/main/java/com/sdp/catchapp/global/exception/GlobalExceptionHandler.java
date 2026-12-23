@@ -25,7 +25,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(BusinessException.class)
 	public @Nullable ResponseEntity<Object> handleBusinessException(BusinessException exception, WebRequest request) {
-		return errorResponse(exception, exception.getErrorCode(), new HttpHeaders(), request);
+		return errorResponse(exception, exception.getErrorCode(), exception.getResult(), new HttpHeaders(), request);
 	}
 
 	@ExceptionHandler(Exception.class)
@@ -50,6 +50,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			HttpHeaders headers,
 			WebRequest request
 	) {
+		return errorResponse(exception, errorCode, null, headers, request);
+	}
+
+	private @Nullable ResponseEntity<Object> errorResponse(
+			Exception exception,
+			ErrorCode errorCode,
+			@Nullable Object result,
+			HttpHeaders headers,
+			WebRequest request
+	) {
 		if (errorCode.getHttpStatus().is5xxServerError()) {
 			log.error("서버 요청 처리 중 오류가 발생했습니다.", exception);
 		}
@@ -63,7 +73,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
 		return super.handleExceptionInternal(
 				exception,
-				ApiResponse.failure(errorCode),
+				ApiResponse.failure(errorCode, result),
 				responseHeaders,
 				errorCode.getHttpStatus(),
 				request
