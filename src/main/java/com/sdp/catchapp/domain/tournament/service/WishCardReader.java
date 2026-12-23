@@ -16,4 +16,10 @@ public interface WishCardReader {
 	 * 소프트 삭제된 위시카드는 {@link WishCardSnapshot#selectable()} 가 false 인 채로 포함한다.
 	 */
 	List<WishCardSnapshot> findAllByIdsForUpdate(Collection<Long> wishCardIds);
+
+	/**
+	 * 회원의 위시카드 중 쿨링 중이거나 미정인(결정·삭제되지 않은) 위시카드를 화면에 보여줄 순서대로 돌려준다.
+	 * 진행 중인 토너먼트에 들어가 있는지는 토너먼트 쪽에서 거른다.
+	 */
+	List<SelectableWishCard> findSelectableByOwner(Long memberId);
 }
