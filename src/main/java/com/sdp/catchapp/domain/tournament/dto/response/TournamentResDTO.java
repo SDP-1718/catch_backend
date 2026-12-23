@@ -1,6 +1,10 @@
 package com.sdp.catchapp.domain.tournament.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.sdp.catchapp.domain.tournament.enums.CandidateWishCardStatus;
+import com.sdp.catchapp.domain.tournament.enums.MyTournamentStatus;
+import com.sdp.catchapp.domain.tournament.enums.TournamentDecisionType;
+import com.sdp.catchapp.domain.tournament.enums.TournamentMode;
 import com.sdp.catchapp.domain.tournament.enums.TournamentStatus;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -41,6 +45,38 @@ public final class TournamentResDTO {
 			String thumbnailUrl,
 			@Nullable String reasonToBuy,
 			CandidateWishCardStatus status
+	) {
+	}
+
+	public record MyTournaments(
+			List<MyTournament> tournaments
+	) {
+	}
+
+	public record MyTournament(
+			Long tournamentId,
+			String title,
+			TournamentMode mode,
+			MyTournamentStatus status,
+			@JsonProperty("isClosingSoon") boolean isClosingSoon,
+			int candidateCount,
+			int participantCount,
+			OffsetDateTime endAt,
+			@Nullable TopCandidate topCandidate,
+			@Nullable Decision decision
+	) {
+	}
+
+	public record TopCandidate(
+			Long candidateId,
+			String productName,
+			@JsonProperty("isTie") boolean isTie
+	) {
+	}
+
+	public record Decision(
+			TournamentDecisionType decision,
+			OffsetDateTime decidedAt
 	) {
 	}
 }

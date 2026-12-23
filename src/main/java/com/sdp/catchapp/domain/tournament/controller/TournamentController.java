@@ -28,6 +28,13 @@ public class TournamentController {
 	private final TournamentCommandService tournamentCommandService;
 	private final TournamentQueryService tournamentQueryService;
 
+	@GetMapping("/me")
+	public ApiResponse<TournamentResDTO.MyTournaments> getMyTournaments(
+			@AuthenticationPrincipal Long memberId
+	) {
+		return ApiResponse.success(tournamentQueryService.getMyTournaments(memberId));
+	}
+
 	@GetMapping("/candidate-wish-cards")
 	public ApiResponse<TournamentResDTO.CandidateWishCards> getTournamentCandidateWishCards(
 			@AuthenticationPrincipal Long memberId

@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.sdp.catchapp.domain.tournament.service.TournamentDecisionReader;
+import com.sdp.catchapp.domain.tournament.service.TournamentResultReader;
 import com.sdp.catchapp.domain.tournament.service.WishCardReader;
 import com.sdp.catchapp.domain.tournament.service.WishCardSnapshot;
 import java.time.Clock;
@@ -45,7 +47,7 @@ abstract class TournamentApiTestSupport {
 	static final String URL = "/api/v1/tournaments";
 	static final long MEMBER_ID = 1L;
 	static final long OTHER_MEMBER_ID = 2L;
-	private static final Instant NOW = Instant.parse("2026-12-18T09:10:00.123Z");
+	static final Instant NOW = Instant.parse("2026-12-18T09:10:00.123Z");
 
 	// 하위 테스트 클래스가 같은 컨텍스트를 재사용하므로, 컨테이너 수명은 JUnit 이 아니라 Spring 컨텍스트에 맡긴다.
 	@ServiceConnection
@@ -70,6 +72,12 @@ abstract class TournamentApiTestSupport {
 
 	@MockitoBean
 	WishCardReader wishCardReader;
+
+	@MockitoBean
+	TournamentResultReader tournamentResultReader;
+
+	@MockitoBean
+	TournamentDecisionReader tournamentDecisionReader;
 
 	@BeforeEach
 	void setUp() {

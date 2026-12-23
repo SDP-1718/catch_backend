@@ -1,6 +1,7 @@
 package com.sdp.catchapp.domain.tournament.repository;
 
 import com.sdp.catchapp.domain.tournament.entity.Tournament;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import jakarta.persistence.LockModeType;
@@ -19,4 +20,14 @@ public interface TournamentRepository extends JpaRepository<Tournament, Long> {
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select t from Tournament t where t.id = :id")
 	Optional<Tournament> findByIdForUpdate(@Param("id") Long id);
+
+	@Query("""
+			select new com.sdp.catchapp.domain.tournament.repository.TournamentSummary(
+			    t.id, t.title, t.mode, t.endAt, count(c))
+			from Tournament t
+			left join t.candidates c
+			where t.memberId = :memberId
+			group by t.id, t.title, t.mode, t.endAt
+			""")
+	List<TournamentSummary> findSummariesByMemberId(@Param("memberId") Long memberId);
 }
