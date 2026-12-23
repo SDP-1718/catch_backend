@@ -13,7 +13,8 @@ create table tournament
     constraint uk_tournament_member_idempotency_key unique (member_id, idempotency_key),
     constraint ck_tournament_mode check (mode in ('BEST', 'WORST')),
     constraint ck_tournament_status check (status in ('IN_PROGRESS')),
-    constraint ck_tournament_period check (end_at > created_at)
+    -- 조기 종료는 종료 시각을 지금으로 바꾸므로, 생성 직후 끝내면 두 값이 같을 수 있다.
+    constraint ck_tournament_period check (end_at >= created_at)
 );
 
 create index idx_tournament_member_id on tournament (member_id);
@@ -31,13 +32,14 @@ create table tournament_candidate
     crop_x               float(53),
     crop_y               float(53),
     crop_scale           float(53),
-    category             varchar(30)  not null,
+    category             varchar(20)  not null,
     reason_to_buy        varchar(50),
     reason_to_reconsider varchar(50),
     constraint uk_tournament_candidate_order unique (tournament_id, display_order),
     constraint ck_tournament_candidate_source check (source in ('WISH_CARD', 'SCREENSHOT')),
     constraint ck_tournament_candidate_wish_card check ((source = 'WISH_CARD') = (wish_card_id is not null)),
-    constraint ck_tournament_candidate_price check (price between 1 and 99999999)
+    constraint ck_tournament_candidate_price check (price between 1 and 99999999),
+    constraint ck_tournament_candidate_category check (category in ('FASHION', 'ELECTRONICS', 'BEAUTY', 'FOOD', 'LIVING', 'ETC'))
 );
 
 create index idx_tournament_candidate_wish_card_id on tournament_candidate (wish_card_id);

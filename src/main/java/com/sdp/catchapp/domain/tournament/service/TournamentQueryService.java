@@ -2,12 +2,13 @@ package com.sdp.catchapp.domain.tournament.service;
 
 import com.sdp.catchapp.domain.tournament.dto.response.TournamentResDTO;
 import com.sdp.catchapp.domain.tournament.entity.Tournament;
-import com.sdp.catchapp.domain.tournament.entity.TournamentCandidate;
 import com.sdp.catchapp.domain.tournament.enums.MyTournamentStatus;
 import com.sdp.catchapp.domain.tournament.enums.TournamentStatus;
+import com.sdp.catchapp.domain.tournament.repository.CandidateProductName;
 import com.sdp.catchapp.domain.tournament.repository.TournamentCandidateRepository;
 import com.sdp.catchapp.domain.tournament.repository.TournamentRepository;
 import com.sdp.catchapp.domain.tournament.repository.TournamentSummary;
+import com.sdp.catchapp.domain.wish.enums.WishCategory;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -17,6 +18,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -66,7 +69,7 @@ public class TournamentQueryService {
 				wishCard.id(),
 				wishCard.productName(),
 				wishCard.price(),
-				wishCard.category() == null ? TournamentCandidate.DEFAULT_CATEGORY : wishCard.category(),
+				WishCategory.orDefault(wishCard.category()),
 				wishCard.thumbnailUrl(),
 				wishCard.reasonToBuy(),
 				wishCard.status()
@@ -82,12 +85,23 @@ public class TournamentQueryService {
 		List<Long> ids = summaries.stream().map(TournamentSummary::id).toList();
 		Map<Long, TournamentResult> results = tournamentResultReader.findResults(ids);
 		Map<Long, TournamentDecision> decisions = tournamentDecisionReader.findDecisions(ids);
+		Map<Long, CandidateProductName> decidedCandidates = decisions.isEmpty() ? Map.of()
+				: tournamentCandidateRepository.findProductNames(
+								decisions.values().stream().map(TournamentDecision::candidateId).toList()).stream()
+						.collect(Collectors.toMap(CandidateProductName::candidateId, Function.identity()));
 		Instant now = clock.instant();
 
 		List<TournamentResDTO.MyTournament> tournaments = summaries.stream()
-				.map(summary -> toMyTournament(summary,
-						results.getOrDefault(summary.id(), TournamentResult.EMPTY),
-						decisions.get(summary.id()), now))
+				.map(summary -> {
+					TournamentDecision decision = decisions.get(summary.id());
+					CandidateProductName decided = decision == null ? null
+							: decidedCandidates.get(decision.candidateId());
+					if (decided != null && !decided.tournamentId().equals(summary.id())) {
+						decided = null;
+					}
+					return toMyTournament(summary, results.getOrDefault(summary.id(), TournamentResult.EMPTY),
+							decision, decided, now);
+				})
 				.sorted(MY_TOURNAMENT_ORDER)
 				.toList();
 		return new TournamentResDTO.MyTournaments(tournaments);
@@ -97,17 +111,14 @@ public class TournamentQueryService {
 			TournamentSummary summary,
 			TournamentResult result,
 			@Nullable TournamentDecision decision,
+			@Nullable CandidateProductName decidedCandidate,
 			Instant now
 	) {
 		boolean ended = !now.isBefore(summary.endAt());
-		TournamentResult.TopCandidate top = result.topCandidate();
-		MyTournamentStatus status = MyTournamentStatus.of(ended, top != null, decision != null);
+		MyTournamentStatus status = MyTournamentStatus.of(ended, result.participantCount() > 0, decision != null);
 		boolean closingSoon = !ended && Duration.between(now, summary.endAt()).compareTo(CLOSING_SOON) <= 0;
 
-		// 진행 중에는 중간 1위를 보여주지 않는다.
-		TournamentResDTO.TopCandidate topCandidate = ended && top != null
-				? new TournamentResDTO.TopCandidate(top.candidateId(), top.productName(), top.isTie())
-				: null;
+		TournamentResDTO.TopCandidate topCandidate = topCandidate(status, result.topCandidate(), decidedCandidate);
 		TournamentResDTO.Decision decisionResponse = status == MyTournamentStatus.DECIDED
 				? new TournamentResDTO.Decision(decision.decision(), toOffsetDateTime(decision.decidedAt()))
 				: null;
@@ -124,6 +135,25 @@ public class TournamentQueryService {
 				topCandidate,
 				decisionResponse
 		);
+	}
+
+	/**
+	 * 진행 중에는 중간 1위를 숨긴다. 결정 완료면 실제로 결정한 후보를 보여준다(공동 1위 중 사용자가 고른 후보).
+	 */
+	private static TournamentResDTO.@Nullable TopCandidate topCandidate(
+			MyTournamentStatus status,
+			TournamentResult.@Nullable TopCandidate top,
+			@Nullable CandidateProductName decidedCandidate
+	) {
+		if (status == MyTournamentStatus.IN_PROGRESS) {
+			return null;
+		}
+		boolean isTie = top != null && top.isTie();
+		if (status == MyTournamentStatus.DECIDED && decidedCandidate != null) {
+			return new TournamentResDTO.TopCandidate(
+					decidedCandidate.candidateId(), decidedCandidate.productName(), isTie);
+		}
+		return top == null ? null : new TournamentResDTO.TopCandidate(top.candidateId(), top.productName(), isTie);
 	}
 
 	private OffsetDateTime toOffsetDateTime(Instant instant) {

@@ -61,9 +61,9 @@ class MyTournamentsApiTest extends TournamentApiTestSupport {
 				decided, result(5, 88L, "무선 이어폰 화이트"),
 				oldDecided, result(4, 3L, "오래된 1위")));
 		given(tournamentDecisionReader.findDecisions(anyCollection())).willReturn(Map.of(
-				decided, new TournamentDecision(TournamentDecisionType.NOT_PURCHASED,
+				decided, new TournamentDecision(candidateId(decided, 0), TournamentDecisionType.NOT_PURCHASED,
 						Instant.parse("2026-12-17T01:12:00Z")),
-				oldDecided, new TournamentDecision(TournamentDecisionType.PURCHASED,
+				oldDecided, new TournamentDecision(candidateId(oldDecided, 0), TournamentDecisionType.PURCHASED,
 						Instant.parse("2026-12-14T01:00:00Z"))));
 
 		getMyTournaments(MEMBER_ID)
@@ -95,10 +95,49 @@ class MyTournamentsApiTest extends TournamentApiTestSupport {
 				.andExpect(jsonPath("$.result.tournaments[4].participantCount").value(0))
 				.andExpect(jsonPath("$.result.tournaments[4].topCandidate").value(nullValue()))
 				// 결정 완료
-				.andExpect(jsonPath("$.result.tournaments[5].topCandidate.productName").value("무선 이어폰 화이트"))
+				.andExpect(jsonPath("$.result.tournaments[5].topCandidate.productName").value("경량 패딩 조끼"))
 				.andExpect(jsonPath("$.result.tournaments[5].decision.decision").value("NOT_PURCHASED"))
 				.andExpect(jsonPath("$.result.tournaments[5].decision.decidedAt").value("2026-12-17T10:12:00+09:00"))
 				.andExpect(jsonPath("$.result.tournaments[6].decision.decision").value("PURCHASED"));
+	}
+
+	@Test
+	void decidedTieShowsCandidateUserActuallyDecided() throws Exception {
+		long id = createdTournamentId(body("\"공동 1위\"", "[]",
+				screenshot("롱패딩 블랙"), screenshot("숏패딩 아이보리"), screenshot("패딩 조끼")));
+		jdbcTemplate.update("update tournament set end_at = ?, created_at = ? where id = ?",
+				Timestamp.from(NOW_SECONDS.minus(Duration.ofDays(1))),
+				Timestamp.from(NOW_SECONDS.minus(Duration.ofDays(6))), id);
+		long first = candidateId(id, 0);
+		long second = candidateId(id, 1);
+
+		// 순위 집계상 대표 1위는 첫 번째 후보지만, 사용자는 공동 1위 중 두 번째 후보로 결정했다.
+		given(tournamentResultReader.findResults(anyCollection())).willReturn(Map.of(
+				id, new TournamentResult(4, new TournamentResult.TopCandidate(first, "롱패딩 블랙", true))));
+		given(tournamentDecisionReader.findDecisions(anyCollection())).willReturn(Map.of(
+				id, new TournamentDecision(second, TournamentDecisionType.PURCHASED, NOW_SECONDS)));
+
+		getMyTournaments(MEMBER_ID)
+				.andExpect(jsonPath("$.result.tournaments[0].status").value("DECIDED"))
+				.andExpect(jsonPath("$.result.tournaments[0].topCandidate.candidateId").value((int) second))
+				.andExpect(jsonPath("$.result.tournaments[0].topCandidate.productName").value("숏패딩 아이보리"))
+				.andExpect(jsonPath("$.result.tournaments[0].topCandidate.isTie").value(true))
+				.andExpect(jsonPath("$.result.tournaments[0].decision.decision").value("PURCHASED"));
+	}
+
+	@Test
+	void statusFollowsParticipantCount() throws Exception {
+		long withParticipants = tournamentEndingAt("참여자 있음", Duration.ofHours(-1));
+		long withoutParticipants = tournamentEndingAt("참여자 없음", Duration.ofHours(-2));
+		// 1위 정보가 아직 없어도, 참여자가 있으면 결정 필요다.
+		given(tournamentResultReader.findResults(anyCollection())).willReturn(Map.of(
+				withParticipants, new TournamentResult(2, null)));
+
+		getMyTournaments(MEMBER_ID)
+				.andExpect(jsonPath("$.result.tournaments[*].tournamentId").value(contains(
+						(int) withParticipants, (int) withoutParticipants)))
+				.andExpect(jsonPath("$.result.tournaments[*].status").value(contains(
+						"DECISION_REQUIRED", "NO_RESULT")));
 	}
 
 	@Test

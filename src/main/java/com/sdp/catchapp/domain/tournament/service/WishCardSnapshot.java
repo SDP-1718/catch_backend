@@ -1,5 +1,6 @@
 package com.sdp.catchapp.domain.tournament.service;
 
+import com.sdp.catchapp.domain.wish.enums.WishCategory;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -14,7 +15,7 @@ public record WishCardSnapshot(
 		String productName,
 		int price,
 		String imageKey,
-		@Nullable String category,
+		@Nullable WishCategory category,
 		@Nullable String reasonToBuy,
 		@Nullable String reasonToReconsider
 ) {

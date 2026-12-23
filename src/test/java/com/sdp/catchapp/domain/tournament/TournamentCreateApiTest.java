@@ -144,6 +144,31 @@ class TournamentCreateApiTest extends TournamentApiTestSupport {
 	}
 
 	@Test
+	void rejectsCategoryOutsideFixedList() throws Exception {
+		for (String category : List.of("SHOES", "fashion")) {
+			create(UUID.randomUUID(), body("\"카테고리\"", "[301]", """
+					{"imageKey": "k.png", "productName": "컵", "price": 1000, "category": "%s"}
+					""".formatted(category)))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.code").value("TOURNAMENT_INVALID_CANDIDATE_INFO"));
+		}
+		for (String category : List.of("FASHION", "ELECTRONICS", "BEAUTY", "FOOD", "LIVING", "ETC")) {
+			create(UUID.randomUUID(), body("\"" + category + "\"", "[]", """
+					{"imageKey": "k.png", "productName": "컵", "price": 1000, "category": "%s"}
+					""".formatted(category), SCREENSHOT))
+					.andExpect(status().isCreated());
+		}
+	}
+
+	@Test
+	void allowsEndingRightAfterCreation() throws Exception {
+		long id = createdTournamentId(body("\"바로 끝내기\"", "[]", SCREENSHOT, SCREENSHOT));
+
+		// 조기 종료는 종료 시각을 지금으로 바꾼다. 생성과 같은 초여도 DB 제약에 걸리지 않아야 한다.
+		jdbcTemplate.update("update tournament set end_at = created_at where id = ?", id);
+	}
+
+	@Test
 	void rejectsMalformedRequests() throws Exception {
 		create(UUID.randomUUID(), body("\"중복\"", "[301, 301]"))
 				.andExpect(status().isBadRequest())

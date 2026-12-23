@@ -4,6 +4,7 @@ import com.sdp.catchapp.domain.tournament.dto.request.TournamentReqDTO;
 import com.sdp.catchapp.domain.tournament.enums.TournamentCandidateSource;
 import com.sdp.catchapp.domain.tournament.exception.TournamentErrorCode;
 import com.sdp.catchapp.domain.tournament.service.WishCardSnapshot;
+import com.sdp.catchapp.domain.wish.enums.WishCategory;
 import com.sdp.catchapp.global.exception.BusinessException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,7 +17,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -31,13 +31,11 @@ import org.jspecify.annotations.Nullable;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class TournamentCandidate {
 
-	public static final String DEFAULT_CATEGORY = "ETC";
 	private static final int MAX_PRODUCT_NAME_LENGTH = 40;
 	private static final int MIN_PRICE = 1;
 	private static final int MAX_PRICE = 99_999_999;
 	private static final int MAX_REASON_LENGTH = 50;
 	private static final int MAX_IMAGE_KEY_LENGTH = 512;
-	private static final Pattern CATEGORY_PATTERN = Pattern.compile("[A-Z][A-Z_]{0,29}");
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -74,8 +72,9 @@ public class TournamentCandidate {
 
 	private @Nullable Double cropScale;
 
-	@Column(nullable = false, length = 30)
-	private String category;
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false, length = 20)
+	private WishCategory category;
 
 	@Column(length = MAX_REASON_LENGTH)
 	private @Nullable String reasonToBuy;
@@ -90,7 +89,7 @@ public class TournamentCandidate {
 		candidate.productName = wishCard.productName();
 		candidate.price = wishCard.price();
 		candidate.imageKey = wishCard.imageKey();
-		candidate.category = wishCard.category() == null ? DEFAULT_CATEGORY : wishCard.category();
+		candidate.category = WishCategory.orDefault(wishCard.category());
 		candidate.reasonToBuy = wishCard.reasonToBuy();
 		candidate.reasonToReconsider = wishCard.reasonToReconsider();
 		return candidate;
@@ -147,14 +146,8 @@ public class TournamentCandidate {
 		return price;
 	}
 
-	private static String normalizeCategory(@Nullable String category) {
-		if (category == null || category.isBlank()) {
-			return DEFAULT_CATEGORY;
-		}
-		if (!CATEGORY_PATTERN.matcher(category).matches()) {
-			throw invalidInfo();
-		}
-		return category;
+	private static WishCategory normalizeCategory(@Nullable String category) {
+		return WishCategory.parse(category).orElseThrow(TournamentCandidate::invalidInfo);
 	}
 
 	private static @Nullable String normalizeReason(@Nullable String reason) {

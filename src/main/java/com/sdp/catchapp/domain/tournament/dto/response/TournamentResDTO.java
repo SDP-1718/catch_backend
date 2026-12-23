@@ -6,6 +6,7 @@ import com.sdp.catchapp.domain.tournament.enums.MyTournamentStatus;
 import com.sdp.catchapp.domain.tournament.enums.TournamentDecisionType;
 import com.sdp.catchapp.domain.tournament.enums.TournamentMode;
 import com.sdp.catchapp.domain.tournament.enums.TournamentStatus;
+import com.sdp.catchapp.domain.wish.enums.WishCategory;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -41,7 +42,7 @@ public final class TournamentResDTO {
 			Long wishCardId,
 			String productName,
 			int price,
-			String category,
+			WishCategory category,
 			String thumbnailUrl,
 			@Nullable String reasonToBuy,
 			CandidateWishCardStatus status

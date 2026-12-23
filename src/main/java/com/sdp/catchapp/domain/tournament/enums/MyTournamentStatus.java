@@ -6,7 +6,7 @@ package com.sdp.catchapp.domain.tournament.enums;
  */
 public enum MyTournamentStatus {
 
-	/** 종료됐고 1위 후보가 나왔지만 아직 결정하지 않음 */
+	/** 종료됐고 참여자가 1명 이상이지만 아직 결정하지 않음 */
 	DECISION_REQUIRED,
 	/** 종료 시각 전 */
 	IN_PROGRESS,
@@ -15,13 +15,13 @@ public enum MyTournamentStatus {
 	/** 종료됐지만 참여자가 없어 결과가 없음 */
 	NO_RESULT;
 
-	public static MyTournamentStatus of(boolean ended, boolean hasResult, boolean decided) {
+	public static MyTournamentStatus of(boolean ended, boolean hasParticipants, boolean decided) {
 		if (!ended) {
 			return IN_PROGRESS;
 		}
 		if (decided) {
 			return DECIDED;
 		}
-		return hasResult ? DECISION_REQUIRED : NO_RESULT;
+		return hasParticipants ? DECISION_REQUIRED : NO_RESULT;
 	}
 }

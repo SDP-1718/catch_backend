@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.sdp.catchapp.domain.tournament.enums.CandidateWishCardStatus;
 import com.sdp.catchapp.domain.tournament.service.SelectableWishCard;
+import com.sdp.catchapp.domain.wish.enums.WishCategory;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,7 @@ class TournamentCandidateWishCardsApiTest extends TournamentApiTestSupport {
 	private static final String CANDIDATES_URL = URL + "/candidate-wish-cards";
 
 	private static SelectableWishCard selectable(long id, CandidateWishCardStatus status) {
-		return new SelectableWishCard(id, "위시 " + id, 189_000, "FASHION",
+		return new SelectableWishCard(id, "위시 " + id, 189_000, WishCategory.FASHION,
 				"https://cdn.example.com/wish/" + id + "_thumb.jpg", null, status);
 	}
 
@@ -33,7 +34,7 @@ class TournamentCandidateWishCardsApiTest extends TournamentApiTestSupport {
 		given(wishCardReader.findSelectableByOwner(MEMBER_ID)).willReturn(List.of(
 				new SelectableWishCard(302L, "숏패딩 아이보리", 149_000, null,
 						"https://cdn.example.com/wish/302_thumb.jpg", null, CandidateWishCardStatus.UNDECIDED),
-				new SelectableWishCard(301L, "롱패딩 블랙", 189_000, "FASHION",
+				new SelectableWishCard(301L, "롱패딩 블랙", 189_000, WishCategory.FASHION,
 						"https://cdn.example.com/wish/301_thumb.jpg", "올겨울 출근용으로 필요해요",
 						CandidateWishCardStatus.COOLING)));
 

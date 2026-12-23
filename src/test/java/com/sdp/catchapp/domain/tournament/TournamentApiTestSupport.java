@@ -15,6 +15,7 @@ import com.sdp.catchapp.domain.tournament.service.TournamentDecisionReader;
 import com.sdp.catchapp.domain.tournament.service.TournamentResultReader;
 import com.sdp.catchapp.domain.tournament.service.WishCardReader;
 import com.sdp.catchapp.domain.tournament.service.WishCardSnapshot;
+import com.sdp.catchapp.domain.wish.enums.WishCategory;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -99,7 +100,7 @@ abstract class TournamentApiTestSupport {
 
 	private static WishCardSnapshot wishCard(Long id, Long ownerId, boolean selectable) {
 		return new WishCardSnapshot(id, ownerId, selectable, "위시 " + id, 120_000,
-				"wish/" + id + ".png", "FASHION", "따뜻해요", null);
+				"wish/" + id + ".png", WishCategory.FASHION, "따뜻해요", null);
 	}
 
 	static final String SCREENSHOT = """
@@ -135,6 +136,18 @@ abstract class TournamentApiTestSupport {
 
 	static UsernamePasswordAuthenticationToken member(long memberId) {
 		return new UsernamePasswordAuthenticationToken(memberId, null, List.of());
+	}
+
+	long candidateId(long tournamentId, int displayOrder) {
+		return jdbcTemplate.queryForObject(
+				"select id from tournament_candidate where tournament_id = ? and display_order = ?",
+				Long.class, tournamentId, displayOrder);
+	}
+
+	static String screenshot(String productName) {
+		return """
+				{"imageKey": "tournament/screenshot/%s.png", "productName": "%s", "price": 10000}
+				""".formatted(productName.hashCode(), productName);
 	}
 
 	long createdTournamentId(String body) throws Exception {

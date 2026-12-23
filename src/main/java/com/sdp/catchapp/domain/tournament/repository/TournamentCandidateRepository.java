@@ -27,4 +27,12 @@ public interface TournamentCandidateRepository extends JpaRepository<TournamentC
 			@Param("status") TournamentStatus status,
 			@Param("now") Instant now
 	);
+
+	@Query("""
+			select new com.sdp.catchapp.domain.tournament.repository.CandidateProductName(
+			    c.id, c.tournament.id, c.productName)
+			from TournamentCandidate c
+			where c.id in :candidateIds
+			""")
+	List<CandidateProductName> findProductNames(@Param("candidateIds") Collection<Long> candidateIds);
 }
