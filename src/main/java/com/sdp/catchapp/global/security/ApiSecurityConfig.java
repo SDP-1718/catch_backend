@@ -19,6 +19,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
@@ -30,7 +31,10 @@ public class ApiSecurityConfig {
 	@Order(1)
 	SecurityFilterChain apiSecurity(HttpSecurity http, AuthService authService,
 			@Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver) throws Exception {
-		RequestMatcher publicEndpoints = withDefaults().matcher(HttpMethod.POST, "/api/v1/auth/kakao");
+		RequestMatcher publicEndpoints = new OrRequestMatcher(
+				withDefaults().matcher(HttpMethod.POST, "/api/v1/auth/kakao"),
+				withDefaults().matcher(HttpMethod.GET, "/api/v1/policies"),
+				withDefaults().matcher(HttpMethod.GET, "/api/v1/policies/{policyType}"));
 		var filter = new SessionAuthenticationFilter(authService, publicEndpoints, resolver);
 
 		return http
